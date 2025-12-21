@@ -32,7 +32,7 @@ export async function POST(request) {
     if (selectedWords.length < 10) {
       const { data: newWords } = await supabase.rpc('get_new_words', {
         p_user_id: userId,
-        p_limit: Math.min(3, 10 - selectedWords.length)
+        p_limit: Math.min(7, 10 - selectedWords.length)
       });
 
       if (newWords) {
@@ -92,12 +92,45 @@ export async function POST(request) {
       level: item.level || 0,
       isNew: item.isNew || false
     }));
+        // DEBUG
+    console.log('🔍 DEBUG SESSION:');
+    console.log('User ID:', userId);
+    console.log('Total words found:', session.length);
+    console.log('Words:', session.map(w => w.spanish).join(', '));
+
+    // Jeśli mamy mniej niż 10, dobierz losowe słówka
+    if (session.length < 10) {
+      const existingIds = session.map(w => w.wordId);
+      
+      const { data: randomWords } = await supabase
+        .from('words')
+        .select('id, spanish, polish, category')
+        .not('id', 'in', `(${existingIds.join(',')})`)
+        .limit(10 - session.length);
+      
+      if (randomWords) {
+        randomWords.forEach(w => {
+          session.push({
+            wordId: w.id,
+            spanish: w.spanish,
+            polish: w.polish,
+            category: w.category,
+            level: 0,
+            isNew: true
+          });
+        });
+      }
+    }
+
+    console.log('🔍 DEBUG SESSION:');
+    console.log('User ID:', userId);
+    console.log('Total words found:', session.length);
+    console.log('Words:', session.map(w => w.spanish).join(', '));
 
     return Response.json({
-      success: true,
-      session,
-      count: session.length
+      words: session
     });
+    
 
   } catch (error) {
     console.error('Error:', error);
