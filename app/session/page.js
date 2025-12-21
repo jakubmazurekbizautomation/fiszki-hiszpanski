@@ -24,15 +24,16 @@ export default function SessionPage() {
     initSession();
   }, []);
 
-  useEffect(() => {
-  initSession();
-}, []);
+
 
   // DODAJ TO ↓↓↓
   useEffect(() => {
     const handleKeyPress = (e) => {
+      // Nie reaguj gdy pokazane podsumowanie
+      if (showSummary) return;
+      
       // ESC = Nie wiem (tylko gdy czekamy na odpowiedź)
-      if (e.key === 'Escape' && feedback === null) {
+      if (e.key === 'Escape' && feedback === null && words[currentIndex]) {
         handleSkip();
       }
       
@@ -44,8 +45,7 @@ export default function SessionPage() {
     
     window.addEventListener('keydown', handleKeyPress);
     return () => window.removeEventListener('keydown', handleKeyPress);
-  }, [feedback]);
-  // ↑↑↑ KONIEC
+  }, [feedback, showSummary, currentIndex, words]);
 
   
   const initSession = async () => {
@@ -97,11 +97,12 @@ export default function SessionPage() {
         .replace(/[\u0300-\u036f]/g, ''); // Usuwa akcenty
     };
 
-    const correctAnswer = normalize(currentWord.polish);
+    // Sprawdź czy słówko ma wiele tłumaczeń (oddzielone przecinkiem)
+    const possibleAnswers = currentWord.polish.split(',').map(answer => normalize(answer));
     const userInput = normalize(userAnswer);
 
-    // Walidacja
-    const isCorrect = correctAnswer === userInput;
+    // Walidacja - akceptuj KAŻDE z możliwych tłumaczeń
+    const isCorrect = possibleAnswers.includes(userInput);
 
     setFeedback(isCorrect ? 'correct' : 'wrong');
 
@@ -147,6 +148,9 @@ export default function SessionPage() {
 
   const handleSkip = () => {
     const currentWord = words[currentIndex];
+    
+    // Jeśli nie ma słówka (koniec sesji), nic nie rób
+    if (!currentWord) return;
     
     setFeedback('wrong');
     
